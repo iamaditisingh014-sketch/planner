@@ -1,0 +1,79 @@
+<!doctype html><html lang="hi-Latn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mera 2027</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#16261c"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="A 2027 planner in Hinglish with Today, Week, Vision and Year tabs. You tick habits, plan time blocks, track goal steps and monthly plans. Dark wool green with cream text and gold buttons.">
+<style>
+:root{color-scheme:dark;--bg:#16261c;--card:#203528;--ink:#f6f1e3;--soft:#c5d0c0;--gold:#e5bb5c;--line:#3d5a47;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 Mukta,sans-serif}
+main{max-width:640px;margin:auto;padding:16px 16px 110px}h1{margin:0;font-size:34px}h2{font-size:24px;margin:24px 0 8px}p{margin:4px 0;color:var(--soft)}
+button,input,select{font:inherit;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;max-width:100%}
+button{cursor:pointer;font-weight:600}.gold,[aria-pressed=true]{background:var(--gold);color:#1b2417;border-color:var(--gold)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}.row input[type=text]{flex:1;min-width:0}.grow{flex:1;text-align:left}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0}.card input,.card select{background:var(--bg)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}nav button{flex:1;padding:4px}
+progress{width:100%;height:16px;accent-color:var(--gold)}.drag{touch-action:none;cursor:grab}.over{border-color:var(--gold)}
+</style></head><body><main>
+<h1>Mera 2027</h1><p id="status">Load ho raha hai…</p>
+<div class="row"><button id="sample" aria-pressed="false">Sample saal dikhao</button></div>
+<div class="row"><button id="bk">Backup lo</button><button id="rs">Backup wapas lao</button></div><input id="file" type="file" accept=".json" hidden>
+<div id="view"></div></main><nav id="nav"></nav>
+<script>
+const HABITS=['5 baje uthna','Gym (Som–Shani)','Hanuman Chalisa aur Ramayan chaupai','500 naam jap','30 minute bhajan','Aawla subah','Aawla shaam','No sugar','Brahmacharya','Skin care','10 baje sona'];
+const GOALS={govt:['Sarkari naukri','Exam aur eligibility tay karo','Syllabus: maths, reasoning','Syllabus: GK/GS, English, science','PYQs practice','Form bharo aur exam do'],content:['Content aur brand collab','Ek platform aur topic chuno','Pehle 10 videos','Har hafte 3 videos','Pehla paid collab'],coach:['Coaching centre','Subject aur batch time tay karo','Ek free demo class','5 paying students (June tak)'],body:['Body, posture aur skin','Gym plan banao','Roz protein wala khana','Har mahine weight likho','Posture exercises'],laptop:['Laptop','Model chuno','Budget likho','Paise jodo','Kharido'],s25:['Samsung S25','Zaroorat pakki karo','Paise jodo','Kharido'],iphone:['iPhone','Zaroorat pakki karo','Paise jodo','Kharido'],bike:['Bike','Model aur budget','Licence','Paise jodo','Kharido']};
+const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+let real={},S=real,sample=false,tab='Aaj',weekOff=0,col=null,ready=false,timers={},chain={};
+const $=id=>document.getElementById(id);
+function el(t,a={},...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a))n.startsWith('on')?e[n]=v:n in e?e[n]=v:e.setAttribute(n,v);e.append(...k);return e}
+const btn=(t,f,a={})=>el('button',{type:'button',textContent:t,onclick:f,...a});
+const doc=(k,d)=>S[k]||(S[k]=d);
+function save(k){if(sample)return;$('status').textContent='Save ho raha hai…';clearTimeout(timers[k]);timers[k]=setTimeout(()=>write(k),500)}
+function write(k){clearTimeout(timers[k]);delete timers[k];chain[k]=(chain[k]||Promise.resolve()).then(async()=>{try{if(col)await col.doc(k).set(real[k]);else localStorage.setItem('p27',JSON.stringify(real));$('status').textContent=col?'Aapke account mein saved ✓':'Is phone mein saved ✓'}catch(e){$('status').textContent='Save nahi hua. Ye browser data rakhne nahi de raha.'}})}
+addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(timers).forEach(write)});
+function field(val,ph,k,set){return el('input',{type:'text',value:val||'',placeholder:ph,'aria-label':ph,oninput:e=>{set(e.target.value);save(k)}})}
+function step(label,obj,key,k,by,unit){const change=n=>{obj[key]=Math.max(0,(obj[key]||0)+n);save(k);render()};return el('div',{className:'row'},el('span',{className:'grow'},label+': '+(obj[key]||0)+' '+unit),btn('−',()=>change(-by),{'aria-label':label+' kam'}),btn('+',()=>change(by),{'aria-label':label+' badhao'}))}
+function toggle(text,on,f){return btn((on?'✓ ':'○ ')+text,f,{className:'grow','aria-pressed':String(!!on)})}
+let left=0,tick;
+function Aaj(v){const date=sample?'2027-03-15':today(),k='d-'+date,d=doc(k,{h:{},t:[{},{},{}]});
+v.append(el('h2',{},new Date(date+'T12:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})));
+const n=Object.keys(S).filter(x=>x.startsWith('d-'+date.slice(0,7))&&S[x].closed).length;v.append(el('p',{},'Is mahine '+n+' din band kiye. Ek din chhoot jaye to bhi agle din wapas aao.'));
+const tb=btn(left?'Chal raha hai…':'Aalas? Bas 2 minute shuru karo',()=>{if(left)return;left=120;tick=setInterval(()=>{left--;const b=$('two');if(b)b.textContent=left?'Kaam karo: '+left+' sec':'Ho gaya! Ab jaari rakho';if(!left)clearInterval(tick)},1000);tb.textContent='Kaam karo: 120 sec'},{id:'two'});v.append(el('div',{className:'row'},tb));
+v.append(el('h2',{},'Top 3 kaam'));d.t.forEach((t,i)=>v.append(el('div',{className:'row'},btn(t.done?'✓':'○',()=>{t.done=!t.done;save(k);render()},{'aria-label':'Kaam '+(i+1)+' poora','aria-pressed':String(!!t.done)}),field(t.x,'Kaam '+(i+1),k,x=>t.x=x))));
+v.append(el('h2',{},'Habits'));HABITS.forEach(h=>v.append(el('div',{className:'row'},toggle(h,d.h[h],()=>{d.h[h]=!d.h[h];save(k);render()}))));
+v.append(el('h2',{},'Paani, neend, phone'),step('Paani',d,'w',k,.25,'L / 3 L'),step('Neend',d,'s',k,.5,'ghante / 7'),step('Phone',d,'p',k,15,'minute'));
+v.append(el('div',{className:'row'},btn(d.closed?'Din band hai ✓ (dobara kholo)':'Aaj ka din band karo',()=>{d.closed=!d.closed;save(k);render()},{className:'gold grow'})));
+if(d.closed)v.append(el('p',{},Object.values(d.h).filter(Boolean).length+'/'+HABITS.length+' habits, '+d.t.filter(t=>t.done).length+'/3 kaam. Ab phone rakho aur so jao.'))}
+function Hafta(v){const w=doc('week',{b:[]}),base=sample?new Date(2027,2,15):new Date();base.setDate(base.getDate()-(base.getDay()+6)%7+weekOff*7);
+v.append(el('div',{className:'row'},btn('‹ Pichla',()=>{weekOff--;render()}),btn('Ye hafta',()=>{weekOff=0;render()},{className:'grow'}),btn('Agla ›',()=>{weekOff++;render()})),el('p',{},'Block ko ≡ pakad kar doosre din par chhodo.'));
+for(let i=0;i<7;i++){const d=new Date(base);d.setDate(d.getDate()+i);const key=iso(d),box=el('div',{className:'card','data-day':key},el('b',{},d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})));
+w.b.filter(b=>b.d===key).sort((a,b)=>a.t.localeCompare(b.t)).forEach(b=>{const h=btn('≡',null,{className:'drag','aria-label':'Kheencho'}),row=el('div',{className:'row'},h,el('span',{className:'grow'},b.t+' '+b.x),btn('✕',()=>{w.b.splice(w.b.indexOf(b),1);save('week');render()},{'aria-label':'Delete '+b.x}));
+h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);row.style.opacity=.5};
+const at=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-day]');
+h.onpointermove=e=>{if(!h.hasPointerCapture(e.pointerId))return;document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));at(e)?.classList.add('over');if(e.clientY<80)scrollBy(0,-14);if(e.clientY>innerHeight-140)scrollBy(0,14)};
+h.onpointerup=e=>{const t=at(e);if(t){b.d=t.dataset.day;save('week')}render()};h.onpointercancel=render;box.append(row)});
+const time=el('input',{type:'time',value:'19:00','aria-label':'Time'}),name=el('input',{type:'text',placeholder:'Naya block','aria-label':'Naya block'});
+const add=()=>{if(!name.value.trim())return name.focus();w.b.push({d:key,t:time.value,x:name.value.trim()});save('week');render()};name.onkeydown=e=>{if(e.key==='Enter')add()};
+box.append(el('div',{className:'row'},time,name),btn('+ Jodo',add));v.append(box)}}
+function Vision(v){const g=doc('goals',{});for(const[id,[title,...steps]]of Object.entries(GOALS)){const s=g[id]||(g[id]={done:{},extra:[],why:''});const all=[...steps,...s.extra],n=all.filter(x=>s.done[x]).length;
+const c=el('div',{className:'card'},el('h2',{},title),el('progress',{max:all.length,value:n,'aria-label':title}),el('p',{},n+'/'+all.length+' steps'));
+all.forEach(x=>{const r=el('div',{className:'row'},toggle(x,s.done[x],()=>{s.done[x]=!s.done[x];save('goals');render()}));if(s.extra.includes(x))r.append(btn('✕',()=>{s.extra.splice(s.extra.indexOf(x),1);delete s.done[x];save('goals');render()},{'aria-label':'Delete '+x}));c.append(r)});
+const i=el('input',{type:'text',placeholder:'Naya chhota step','aria-label':'Naya step'});c.append(el('div',{className:'row'},i,btn('Jodo',()=>{const x=i.value.trim();if(!x||all.includes(x))return i.focus();s.extra.push(x);save('goals');render()})),el('div',{className:'row'},field(s.why,'“Done” ka matlab (date, amount)','goals',x=>s.why=x)));v.append(c)}}
+function Saal(v){const y=doc('year',{});M.forEach((m,i)=>{const a=y[i]||(y[i]=['','','']);const c=el('div',{className:'card'},el('h2',{},m+' 2027'));a.forEach((x,j)=>c.append(el('div',{className:'row'},field(x,'Plan '+(j+1),'year',t=>a[j]=t))));v.append(c)})}
+const TABS={Aaj,Hafta,Vision,Saal};
+function render(){const y=scrollY,v=$('view');v.textContent='';$('nav').textContent='';for(const t in TABS)$('nav').append(btn(t,()=>{tab=t;render();scrollTo(0,0)},{'aria-pressed':String(t===tab)}));
+if(ready){TABS[tab](v);scrollTo(0,y)}}
+function demo(){return{'d-2027-03-15':{h:{'5 baje uthna':true,'500 naam jap':true,'No sugar':true},t:[{x:'Maths ke 30 PYQ',done:true},{x:'Video script'},{x:'Gym'}],w:1.5,s:7,p:90},week:{b:[{d:'2027-03-15',t:'05:30',x:'Gym'},{d:'2027-03-15',t:'20:00',x:'Reasoning'},{d:'2027-03-21',t:'10:00',x:'Video shoot'}]},goals:{content:{done:{'Ek platform aur topic chuno':true,'Pehle 10 videos':true},extra:[],why:''}},year:{0:['Syllabus plan','Pehli video',''],5:['5 students','','']}}}
+$('bk').onclick=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(real)],{type:'application/json'})),download:'planner-backup-'+today()+'.json'});a.click()};
+$('rs').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d||typeof d!='object'||!Object.keys(d).every(k=>/^(d-|week$|goals$|year$)/.test(k)))throw 0;real=d;if(!sample)S=real;localStorage.setItem('p27',JSON.stringify(real));render();$('status').textContent='Backup wapas aa gaya ✓'}catch(x){$('status').textContent='Ye sahi backup file nahi hai.'}e.target.value=''};
+$('sample').onclick=()=>{sample=!sample;weekOff=0;S=sample?demo():real;$('sample').setAttribute('aria-pressed',sample);$('sample').textContent=sample?'Sample band karo (mera planner)':'Sample saal dikhao';if(sample)$('status').textContent='Sample hai, ye save nahi hota.';else $('status').textContent='Aapka planner';render()};
+function start(msg){ready=true;$('status').textContent=msg;render()}
+$('sample').disabled=true;render();
+(async()=>{try{let db=null,id=null;if(window.claude){db=await claude.use('db');const u=await claude.use('user');id=u&&await u.id()}
+if(db&&id){const c=db.collection('data/users/'+id);const q=await c.get();q.docs.forEach(d=>real[d.id]=JSON.parse(JSON.stringify(d.data())));col=c;start('Aapke account se juda ✓')}
+else{try{Object.assign(real,JSON.parse(localStorage.getItem('p27')||'{}'))}catch(e){}start('Offline: data is phone mein rahega')}
+$('sample').disabled=false}catch(e){$('status').textContent='Data load nahi hua. Page dobara kholo.'}})();
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{const p=document.createElement('p');p.id='off';p.textContent='Offline ke liye taiyaar ✓';document.querySelector('h1').after(p)});navigator.storage?.persist?.()</script></body></html>
